@@ -38,12 +38,14 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-34 build-tools;34.0.0'
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
       - name: Initialize CodeQL
-        uses: github/codeql-action/init@v3
+        uses: github/codeql-action/init@v4
         with:
           languages: ${{ matrix.language }}
 
@@ -61,7 +63,7 @@ jobs:
       # a no-op-build commit (e.g. docs-only) is a full cache hit, nothing compiles,
       # and CodeQL fails with "no source code seen during build" (exit 32 at finalize).
       - name: Build
-        run: ./gradlew clean assembleDebug --no-daemon --no-build-cache
+        run: bash ./gradlew clean assembleDebug --no-daemon --no-build-cache
 
       - name: Perform CodeQL Analysis
-        uses: github/codeql-action/analyze@v3
+        uses: github/codeql-action/analyze@v4
