@@ -47,6 +47,38 @@ class ProcessProfilesConfigTest {
     }
 
     @Test
+    fun mergeBundledProfiles_addsPresetsWithoutActivating() {
+        val bundled = sample.copy(id = "bundled_process_standard", name = "Mi Configuracion")
+        val merged = ProcessProfilesRepository.mergeBundledProfiles(
+            ProcessProfilesConfig(),
+            listOf(bundled),
+        )
+        assertEquals(listOf(bundled), merged.profiles)
+        assertNull(merged.activeId)
+    }
+
+    @Test
+    fun mergeBundledProfiles_preservesExistingAndSkipsDuplicateNames() {
+        val existing = sample.copy(name = "Mi Configuracion", sourceName = "Mi Configuracion")
+        val duplicate = sample.copy(id = "bundled_process_mi_configuracion", name = "Mi Configuracion")
+        val additional = sample.copy(id = "bundled_process_petg", name = "Mi Configuracion PETG")
+        val current = ProcessProfilesConfig(profiles = listOf(existing), activeId = existing.id)
+
+        val merged = ProcessProfilesRepository.mergeBundledProfiles(current, listOf(duplicate, additional))
+
+        assertEquals(listOf(existing, additional), merged.profiles)
+        assertEquals(existing.id, merged.activeId)
+    }
+
+    @Test
+    fun mergeBundledProfiles_isIdempotent() {
+        val bundled = sample.copy(id = "bundled_process_standard", name = "Mi Configuracion")
+        val once = ProcessProfilesRepository.mergeBundledProfiles(ProcessProfilesConfig(), listOf(bundled))
+        val twice = ProcessProfilesRepository.mergeBundledProfiles(once, listOf(bundled))
+        assertEquals(once, twice)
+    }
+
+    @Test
     fun applyRename_updatesNameOnlyForMatchingId() {
         val other = sample.copy(id = "id-2", name = "Standard")
         val cfg = ProcessProfilesConfig(profiles = listOf(sample, other), activeId = "id-2")
@@ -68,7 +100,7 @@ class ProcessProfilesConfigTest {
         val cfg = ProcessProfilesConfig(profiles = listOf(sample), activeId = "id-1")
         val next = ProcessProfilesRepository.applyDelete(cfg, "id-1")
         assertTrue(next.profiles.isEmpty())
-        assertNull("activeId is cleared when active profile is deleted", next.activeId)
+        assertNull("activeId is cleared when the active profile is deleted", next.activeId)
     }
 
     @Test

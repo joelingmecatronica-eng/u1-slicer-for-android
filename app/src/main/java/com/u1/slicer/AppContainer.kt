@@ -75,10 +75,10 @@ class AppContainer(context: Context) {
     }
 
     init {
-        // F78: migration runs once per install — reads legacy DataStore keys
-        // into a "Printer 1" entry on first launch of v2.4.0.
+        // Restore legacy printer state, then seed bundled process presets once.
         CoroutineScope(Dispatchers.IO).launch {
             printersRepository.runMigrationIfNeeded(settingsRepository)
+            processProfilesRepository.ensureBundledProfiles()
         }
     }
 }
